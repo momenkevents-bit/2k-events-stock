@@ -211,6 +211,10 @@ function reportHtml(stockOnly){
  const stockTable=`<h2>${labels.stock}</h2><table><thead><tr><th>${labels.prod}</th><th>${labels.code}</th><th>${labels.cat}</th><th>${labels.avail}</th><th>${labels.out}</th><th>${labels.broken}</th><th>${labels.total}</th></tr></thead><tbody>${stockRows}</tbody></table>`;
  const moveTable=stockOnly?"":`<h2>${labels.moves}</h2><table><thead><tr><th>${t("date")}</th><th>${labels.prod}</th><th>${labels.movement}</th><th>${labels.qty}</th><th>${labels.event}</th><th>${labels.resp}</th><th>${labels.notes}</th></tr></thead><tbody>${moveRows}</tbody></table>`;
  return `<!doctype html><html lang="${currentLang}" dir="${currentLang==="ar"?"rtl":"ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2K EVENTS</title><style>body{font-family:Arial,Tahoma,sans-serif;padding:24px;color:#18263a}header{text-align:center;border-bottom:3px solid #f47b20;padding-bottom:12px;margin-bottom:20px}h1{margin:0;color:#14243b}h2{margin-top:28px;color:#14243b;font-size:18px}p{color:#64748b}table{border-collapse:collapse;width:100%;font-size:11px;margin-top:10px}th,td{border:1px solid #d8dee8;padding:7px;text-align:start}th{background:#eef2f7}@media print{body{padding:0}button{display:none}tr{break-inside:avoid}h2{break-after:avoid}}button{padding:10px 18px;background:#14243b;color:white;border:0;border-radius:6px;margin:10px 0}</style></head><body><header><h1>2K EVENTS</h1><div>${labels.title}</div></header><p>${labels.date}: ${date}</p><button onclick="window.print()">${t("printHint")}</button>${stockTable}${moveTable}<script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body></html>`;
+}
+
+/* تم إصلاح الخطأ هنا: إغلاق دالة reportHtml بالقوس }
+   قبل بداية دالة openReport */
 function openReport(stockOnly){
  const old=document.getElementById("reportOverlay");
  if(old) old.remove();

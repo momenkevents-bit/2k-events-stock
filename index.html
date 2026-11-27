@@ -176,10 +176,24 @@ function render(){
  const sum=k=>items.reduce((s,x)=>s+(Number(x[k])||0),0);
  $("sItems").textContent=items.length;$("sAvailable").textContent=sum("available_quantity");$("sOut").textContent=sum("out_quantity");$("sBroken").textContent=sum("broken_quantity");
  const q=$("search").value.toLowerCase();
- $("itemsBody").innerHTML=items.filter(x=>(x.name+" "+(x.item_code||"")+" "+(x.category||"")).toLowerCase().includes(q)).map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.item_code||"—")}</td><td>${safe(x.category||"—")}</td><td>${x.available_quantity}</td><td>${x.out_quantity}</td><td>${x.broken_quantity}</td><td>${x.total_quantity}</td></tr>`).join("")||`<tr><td colspan="7">${t("notFound")}</td></tr>`;
- $("moveItem").innerHTML=items.map(x=>`<option value="${x.id}">${safe(x.name)} — ${t("available")}: ${x.available_quantity}</option>`).join("");
+$("itemsBody").innerHTML=items.filter(x=>(x.name+" "+(x.item_code||"")+" "+(x.category||"")).toLowerCase().includes(q)).map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.item_code||"—")}</td><td>${safe(x.category||"—")}</td><td>${x.available_quantity}</td><td>${x.out_quantity}</td><td>${x.broken_quantity}</td><td>${x.total_quantity}</td><td><button class="secondary" data-edit-id="${x.id}">تعديل</button></td></tr>`).join("")||`<tr><td colspan="8">${t("notFound")}</td></tr>`; $("moveItem").innerHTML=items.map(x=>`<option value="${x.id}">${safe(x.name)} — ${t("available")}: ${x.available_quantity}</option>`).join("");
  $("historyBody").innerHTML=movements.map(m=>`<tr><td>${new Date(m.created_at).toLocaleString(currentLang==="ar"?"ar-TN":currentLang==="fr"?"fr-FR":"en-GB")}</td><td>${safe(m.items?.name||"")}</td><td>${safe(movementLabel(m.movement_type))}</td><td>${m.quantity}</td><td>${safe([m.event_name,m.customer_name].filter(Boolean).join(" / ")||"—")}</td><td>${safe(m.responsible||"—")}</td><td>${safe(m.notes||"—")}</td></tr>`).join("")||`<tr><td colspan="7">${t("noMoves")}</td></tr>`;
 }
+$("itemsBody").onclick=async e=>{
+ const btn=e.target.closest("[data-edit-id]");
+ if(!btn)return;
+ const item=items.find(x=>x.id===btn.dataset.editId);
+ if(!item)return;
+ const name=prompt("اكتب الاسم الجديد للسلعة:",item.name);
+ if(name===null)return;
+ const newName=name.trim();
+ if(!newName){alert("اسم السلعة ما ينجمش يكون فارغ");return}
+ if(newName===item.name)return;
+ const r=await client.from("items").update({name:newName}).eq("id",item.id);
+ if(r.error){alert("تعذّر تعديل الاسم: "+r.error.message);return}
+ await loadAll();
+ alert("تم تعديل اسم السلعة");
+};
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 $("language").addEventListener("change",()=>{currentLang=$("language").value;localStorage.setItem("2k-language",currentLang);applyLanguage();render()});
 $("login").onclick=()=>login(false);$("signup").onclick=()=>login(true);$("refresh").onclick=loadAll;$("search").oninput=render;

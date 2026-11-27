@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2K Events | إدارة المخزون</title>
+<title>2K Events | Stock Management</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#14243b;--orange:#f47b20;--bg:#f4f6fa;--line:#e2e7ef;--muted:#64748b;--green:#13865b;--red:#c53b42}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#18263a;font-family:Arial,Tahoma,sans-serif}
-header{background:var(--navy);color:white;padding:20px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{background:var(--navy);color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brand{font-size:22px;font-weight:800}.brand span{color:#ff9a4a}
 main{max-width:1150px;margin:24px auto;padding:0 16px}
 .panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 4px 18px #16243b08}
@@ -21,132 +21,212 @@ button{font:inherit;border:0;border-radius:9px;padding:11px 16px;background:var(
 button.secondary{background:#e9eef5;color:#23364f}button.danger{background:var(--red)}button:disabled{opacity:.5;cursor:wait}
 .note{font-size:13px;color:var(--muted);line-height:1.7}.status{padding:10px 12px;border-radius:8px;background:#fff7ed;color:#9a4b10;margin-bottom:14px;line-height:1.6}
 .hidden{display:none!important}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:#526176;background:#f8fafc}td .mini{padding:6px 9px;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:start;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:#526176;background:#f8fafc}
 .tablewrap{overflow:auto}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button{background:#e8edf4;color:#263a54}.tabs button.active{background:var(--navy);color:white}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}header{padding:16px 5%}table{min-width:650px}}
+[dir="rtl"] th,[dir="rtl"] td{text-align:right}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}header{padding:16px 5%}table{min-width:650px}.row>.field{min-width:135px}}
 </style>
 </head>
 <body>
-<header><div class="brand">2K <span>EVENTS</span> — إدارة المخزون</div><div id="userArea" class="note" style="color:#e5edf7">غير مسجّل الدخول</div></header>
+<header>
+ <div class="brand">2K <span>EVENTS</span> <b id="brandSub">— إدارة المخزون</b></div>
+ <div class="row" style="align-items:center">
+  <select id="language" aria-label="Language" style="width:auto;min-width:130px;padding:8px">
+   <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
+  </select>
+  <div id="userArea" class="note" style="color:#e5edf7">غير مسجّل الدخول</div>
+ </div>
+</header>
 <main>
 <section class="panel" id="auth">
-<h2>تسجيل الدخول / إنشاء حساب</h2>
-<div class="row">
-<div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" dir="ltr"></div>
-<div class="field"><label>كلمة السر</label><input id="password" type="password" autocomplete="current-password" dir="ltr"></div>
-<button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button>
-</div><p class="note" id="authMsg">اتصال قاعدة البيانات يتم تلقائياً. بعد إنشاء الحساب، قد يطلب Supabase تأكيد البريد الإلكتروني حسب إعدادات المشروع.</p>
+ <h2 data-i18n="authTitle">تسجيل الدخول / إنشاء حساب</h2>
+ <div class="row">
+  <div class="field"><label data-i18n="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" dir="ltr"></div>
+  <div class="field"><label data-i18n="password">كلمة السر</label><input id="password" type="password" autocomplete="current-password" dir="ltr"></div>
+  <button id="login" data-i18n="login">دخول</button><button id="signup" class="secondary" data-i18n="signup">إنشاء حساب</button>
+ </div>
+ <p class="note" id="authMsg" data-i18n="authNote">اتصال قاعدة البيانات يتم تلقائياً. بعد إنشاء الحساب، قد يطلب Supabase تأكيد البريد الإلكتروني حسب إعدادات المشروع.</p>
 </section>
 
 <section id="app" class="hidden">
-<div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">ملخّص المخزون</h2><button id="logout" class="secondary">خروج</button></div>
-<div class="grid" style="margin-top:16px">
-<div class="stat"><small>إجمالي السلع</small><strong id="sItems">0</strong></div>
-<div class="stat"><small>متاح بالمخزن</small><strong id="sAvailable">0</strong></div>
-<div class="stat"><small>خارج المخزن</small><strong id="sOut">0</strong></div>
-<div class="stat"><small>مكسور</small><strong id="sBroken">0</strong></div>
-</div></div>
-
-<div class="panel">
-<div class="tabs"><button class="active" data-tab="inventory">المخزون</button><button data-tab="add">إضافة سلعة</button><button data-tab="move">تسجيل حركة</button><button data-tab="history">سجل الحركات</button></div>
-<section id="tab-inventory">
-<h2>السلع</h2><div class="row"><div class="field"><label>بحث بالاسم أو الكود</label><input id="search" placeholder="اكتب للبحث"></div><button id="refresh" class="secondary">تحديث</button></div>
-<div class="tablewrap"><table><thead><tr><th>السلعة</th><th>الكود</th><th>الفئة</th><th>المتاح</th><th>خارج</th><th>مكسور</th><th>إجمالي</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
+ <div class="panel">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0" data-i18n="summary">ملخّص المخزون</h2><button id="logout" class="secondary" data-i18n="logout">خروج</button></div>
+  <div class="grid" style="margin-top:16px">
+   <div class="stat"><small data-i18n="itemsTotal">إجمالي السلع</small><strong id="sItems">0</strong></div>
+   <div class="stat"><small data-i18n="available">متاح بالمخزن</small><strong id="sAvailable">0</strong></div>
+   <div class="stat"><small data-i18n="out">خارج المخزن</small><strong id="sOut">0</strong></div>
+   <div class="stat"><small data-i18n="broken">مكسور</small><strong id="sBroken">0</strong></div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="tabs">
+   <button class="active" data-tab="inventory" data-i18n="inventoryTab">المخزون</button>
+   <button data-tab="add" data-i18n="addTab">إضافة سلعة</button>
+   <button data-tab="move" data-i18n="moveTab">تسجيل حركة</button>
+   <button data-tab="history" data-i18n="historyTab">سجل الحركات</button>
+  </div>
+  <section id="tab-inventory">
+   <h2 data-i18n="goods">السلع</h2>
+   <div class="row"><div class="field"><label data-i18n="searchLabel">بحث بالاسم أو الكود</label><input id="search" data-placeholder="searchPlaceholder" placeholder="اكتب للبحث"></div><button id="refresh" class="secondary" data-i18n="refresh">تحديث</button></div>
+   <div class="toolbar"><button id="pdfInventory" class="secondary" data-i18n="pdfInventory">تقرير المخزون PDF</button></div>
+   <div class="tablewrap"><table><thead><tr>
+    <th data-i18n="product">السلعة</th><th data-i18n="code">الكود</th><th data-i18n="category">الفئة</th><th data-i18n="available">المتاح</th><th data-i18n="out">خارج</th><th data-i18n="broken">مكسور</th><th data-i18n="total">إجمالي</th>
+   </tr></thead><tbody id="itemsBody"></tbody></table></div>
+  </section>
+  <section id="tab-add" class="hidden">
+   <h2 data-i18n="addGoodsTitle">إضافة سلعة للمخزون</h2><div class="row">
+    <div class="field"><label data-i18n="productRequired">اسم السلعة *</label><input id="itemName" required></div>
+    <div class="field"><label data-i18n="codeOptional">الكود (اختياري)</label><input id="itemCode"></div>
+    <div class="field"><label data-i18n="category">الفئة</label><input id="itemCategory" data-placeholder="categoryPlaceholder" placeholder="مثلاً: صوت، إضاءة، أثاث"></div>
+    <div class="field"><label data-i18n="initialQty">الكمية الأولية *</label><input id="itemQty" type="number" min="0" step="1" value="0"></div>
+    <button id="addItem" data-i18n="add">إضافة</button>
+   </div><p class="note" data-i18n="initialNote">الكمية الأولية تُسجّل كحركة دخول للمخزون.</p>
+  </section>
+  <section id="tab-move" class="hidden">
+   <h2 data-i18n="moveTitle">تسجيل حركة مخزون</h2><div class="row">
+    <div class="field"><label data-i18n="productRequired">السلعة *</label><select id="moveItem"></select></div>
+    <div class="field"><label data-i18n="moveType">نوع الحركة *</label><select id="moveType">
+     <option value="checkout" data-i18n="checkout">خروج إلى Event / حريف</option>
+     <option value="return" data-i18n="return">رجوع إلى المخزن</option>
+     <option value="broken" data-i18n="brokenMove">كسر / تلف</option>
+     <option value="stock_in" data-i18n="stockIn">دخول جديد</option>
+     <option value="repaired" data-i18n="repaired">تم التصليح</option>
+    </select></div>
+    <div class="field"><label data-i18n="quantity">الكمية *</label><input id="moveQty" type="number" min="1" step="1" value="1"></div>
+    <div class="field"><label data-i18n="event">اسم الـ Event</label><input id="eventName"></div>
+    <div class="field"><label data-i18n="customer">اسم الحريف</label><input id="customerName"></div>
+    <div class="field"><label data-i18n="expectedReturn">تاريخ الرجوع المتوقع</label><input id="returnDate" type="date"></div>
+    <div class="field"><label data-i18n="responsible">المسؤول</label><input id="responsible"></div>
+    <div class="field"><label data-i18n="notes">ملاحظات (مثلاً: تصليح رجل الكرسي)</label><input id="notes"></div>
+    <button id="saveMove" data-i18n="saveMove">تسجيل الحركة</button>
+   </div>
+   <p class="note" data-i18n="repairHint">عند اختيار «تم التصليح»، تنقص الكمية من المكسور وتُضاف إلى المتاح دون تغيير العدد الجملي.</p>
+  </section>
+  <section id="tab-history" class="hidden">
+   <h2 data-i18n="lastMoves">آخر الحركات</h2>
+   <div class="toolbar"><button id="pdfFull" class="secondary" data-i18n="pdfFull">تقرير شامل PDF</button><button id="export" class="secondary" data-i18n="csv">تصدير CSV</button></div>
+   <div class="tablewrap"><table><thead><tr>
+    <th data-i18n="date">التاريخ</th><th data-i18n="product">السلعة</th><th data-i18n="movement">الحركة</th><th data-i18n="quantity">الكمية</th><th data-i18n="eventCustomer">Event / حريف</th><th data-i18n="responsible">المسؤول</th><th data-i18n="notes">ملاحظات</th>
+   </tr></thead><tbody id="historyBody"></tbody></table></div>
+  </section>
+ </div>
 </section>
-<section id="tab-add" class="hidden">
-<h2>إضافة سلعة للمخزون</h2><div class="row">
-<div class="field"><label>اسم السلعة *</label><input id="itemName" required></div>
-<div class="field"><label>الكود (اختياري)</label><input id="itemCode"></div>
-<div class="field"><label>الفئة</label><input id="itemCategory" placeholder="مثلاً: صوت، إضاءة، أثاث"></div>
-<div class="field"><label>الكمية الأولية *</label><input id="itemQty" type="number" min="0" step="1" value="0"></div>
-<button id="addItem">إضافة</button></div>
-<p class="note">الكمية الأولية تُسجّل كحركة دخول للمخزون.</p>
-</section>
-<section id="tab-move" class="hidden">
-<h2>تسجيل حركة مخزون</h2><div class="row">
-<div class="field"><label>السلعة *</label><select id="moveItem"></select></div>
-<div class="field"><label>نوع الحركة *</label><select id="moveType"><option value="checkout">خروج إلى Event / حريف</option><option value="return">رجوع إلى المخزن</option><option value="broken">كسر / تلف</option><option value="stock_in">دخول جديد</option></select></div>
-<div class="field"><label>الكمية *</label><input id="moveQty" type="number" min="1" step="1" value="1"></div>
-<div class="field"><label>اسم الـ Event</label><input id="eventName"></div>
-<div class="field"><label>اسم الحريف</label><input id="customerName"></div>
-<div class="field"><label>تاريخ الرجوع المتوقع</label><input id="returnDate" type="date"></div>
-<div class="field"><label>المسؤول</label><input id="responsible"></div>
-<div class="field"><label>ملاحظات</label><input id="notes"></div>
-<button id="saveMove">تسجيل الحركة</button></div>
-</section>
-<section id="tab-history" class="hidden"><h2>آخر الحركات</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>السلعة</th><th>الحركة</th><th>الكمية</th><th>Event / حريف</th><th>المسؤول</th><th>ملاحظات</th></tr></thead><tbody id="historyBody"></tbody></table></div><button id="export" class="secondary" style="margin-top:12px">تصدير CSV</button></section>
-</div>
-</section>
-<footer>2K Events Stock · نسخة أولية · احتفظوا بنسخ احتياطية دورية</footer>
+<footer data-i18n="footer">2K Events Stock · نسخة أولية · احتفظوا بنسخ احتياطية دورية</footer>
 </main>
 <script>
 (() => {
 const $=id=>document.getElementById(id);
-// إعداد الاتصال تلقائياً بالمشروع. استعمل المفتاح العام Publishable فقط.
 const SUPABASE_URL="https://hbtdjtmbrlhcfhqkxdfs.supabase.co";
 const SUPABASE_KEY="sb_publishable_cgSUnI0EPTdU0inUYu6e1Q_KPWUXSY3";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let items=[], movements=[];
-const types={stock_in:"دخول",checkout:"خروج",return:"رجوع",broken:"كسر / تلف"};
-function msg(el,text){$(el).textContent=text}
+let items=[], movements=[], currentLang=localStorage.getItem("2k-language")||"ar";
+const T={
+ ar:{brandSub:"— إدارة المخزون",authTitle:"تسجيل الدخول / إنشاء حساب",email:"البريد الإلكتروني",password:"كلمة السر",login:"دخول",signup:"إنشاء حساب",authNote:"اتصال قاعدة البيانات يتم تلقائياً. بعد إنشاء الحساب، قد يطلب Supabase تأكيد البريد الإلكتروني حسب إعدادات المشروع.",summary:"ملخّص المخزون",logout:"خروج",itemsTotal:"إجمالي السلع",available:"متاح بالمخزن",out:"خارج المخزن",broken:"مكسور",inventoryTab:"المخزون",addTab:"إضافة سلعة",moveTab:"تسجيل حركة",historyTab:"سجل الحركات",goods:"السلع",searchLabel:"بحث بالاسم أو الكود",searchPlaceholder:"اكتب للبحث",refresh:"تحديث",pdfInventory:"تقرير المخزون PDF",product:"السلعة",code:"الكود",category:"الفئة",total:"إجمالي",addGoodsTitle:"إضافة سلعة للمخزون",productRequired:"اسم السلعة *",codeOptional:"الكود (اختياري)",categoryPlaceholder:"مثلاً: صوت، إضاءة، أثاث",initialQty:"الكمية الأولية *",add:"إضافة",initialNote:"الكمية الأولية تُسجّل كحركة دخول للمخزون.",moveTitle:"تسجيل حركة مخزون",moveType:"نوع الحركة *",checkout:"خروج إلى Event / حريف",return:"رجوع إلى المخزن",brokenMove:"كسر / تلف",stockIn:"دخول جديد",repaired:"تم التصليح",quantity:"الكمية *",event:"اسم الـ Event",customer:"اسم الحريف",expectedReturn:"تاريخ الرجوع المتوقع",responsible:"المسؤول",notes:"ملاحظات",saveMove:"تسجيل الحركة",repairHint:"عند اختيار «تم التصليح»، تنقص الكمية من المكسور وتُضاف إلى المتاح دون تغيير العدد الجملي.",lastMoves:"آخر الحركات",pdfFull:"تقرير شامل PDF",csv:"تصدير CSV",date:"التاريخ",movement:"الحركة",eventCustomer:"Event / حريف",footer:"2K Events Stock · نسخة أولية · احتفظوا بنسخ احتياطية دورية",notFound:"لا توجد سلع بعد.",noMoves:"لا توجد حركات.",needLogin:"أدخل البريد وكلمة سر من 6 أحرف على الأقل.",confirmEmail:"تم إنشاء الحساب. إذا كان تأكيد البريد مفعّلاً، افتح رسالة التأكيد ثم سجّل الدخول.",stockError:"تعذّرت قراءة المخزون: ",movesError:"تعذّرت قراءة الحركات: ",badItem:"أدخل اسم السلعة وكمية صحيحة.",added:"تمت إضافة السلعة.",badMove:"اختار سلعة وكمية صحيحة.",moveError:"لم تُسجّل الحركة: ",saved:"تم تسجيل الحركة.",repair:"تصليح",in:"دخول",outMove:"خروج",back:"رجوع",brokenType:"كسر / تلف",reportTitle:"تقرير المخزون والحركات",stockReport:"تقرير المخزون",movesReport:"سجل الحركات",generated:"تاريخ استخراج التقرير",printHint:"اختر «حفظ كملف PDF» من خيارات الطباعة.",empty:"—",authError:"حدث خطأ أثناء تسجيل الدخول: "},
+ fr:{brandSub:"— Gestion du stock",authTitle:"Connexion / Créer un compte",email:"Adresse e-mail",password:"Mot de passe",login:"Connexion",signup:"Créer un compte",authNote:"La connexion à la base de données est automatique. Une confirmation par e-mail peut être demandée après l’inscription.",summary:"Résumé du stock",logout:"Déconnexion",itemsTotal:"Nombre d’articles",available:"Disponible",out:"Sorti du stock",broken:"Endommagé",inventoryTab:"Stock",addTab:"Ajouter un article",moveTab:"Enregistrer un mouvement",historyTab:"Historique",goods:"Articles",searchLabel:"Rechercher par nom ou code",searchPlaceholder:"Rechercher",refresh:"Actualiser",pdfInventory:"Rapport du stock PDF",product:"Article",code:"Code",category:"Catégorie",total:"Total",addGoodsTitle:"Ajouter un article au stock",productRequired:"Nom de l’article *",codeOptional:"Code (facultatif)",categoryPlaceholder:"Ex. : son, éclairage, mobilier",initialQty:"Quantité initiale *",add:"Ajouter",initialNote:"La quantité initiale est enregistrée comme une entrée de stock.",moveTitle:"Enregistrer un mouvement de stock",moveType:"Type de mouvement *",checkout:"Sortie vers événement / client",return:"Retour au stock",brokenMove:"Casse / dommage",stockIn:"Nouvelle entrée",repaired:"Réparé",quantity:"Quantité *",event:"Nom de l’événement",customer:"Nom du client",expectedReturn:"Date de retour prévue",responsible:"Responsable",notes:"Notes (ex. : pied de chaise réparé)",saveMove:"Enregistrer",repairHint:"« Réparé » diminue la quantité endommagée et augmente le disponible sans modifier le total.",lastMoves:"Derniers mouvements",pdfFull:"Rapport complet PDF",csv:"Exporter CSV",date:"Date",movement:"Mouvement",eventCustomer:"Événement / Client",footer:"2K Events Stock · Conservez régulièrement des sauvegardes.",notFound:"Aucun article pour le moment.",noMoves:"Aucun mouvement.",needLogin:"Saisissez un e-mail et un mot de passe d’au moins 6 caractères.",confirmEmail:"Compte créé. Confirmez votre adresse e-mail si nécessaire, puis connectez-vous.",stockError:"Impossible de lire le stock : ",movesError:"Impossible de lire les mouvements : ",badItem:"Saisissez un nom et une quantité valide.",added:"Article ajouté.",badMove:"Choisissez un article et une quantité valide.",moveError:"Mouvement non enregistré : ",saved:"Mouvement enregistré.",repair:"Réparé",in:"Entrée",outMove:"Sortie",back:"Retour",brokenType:"Endommagé",reportTitle:"Rapport du stock et des mouvements",stockReport:"Rapport du stock",movesReport:"Historique des mouvements",generated:"Date de génération",printHint:"Choisissez « Enregistrer au format PDF » dans les options d’impression.",empty:"—",authError:"Erreur de connexion : "},
+ en:{brandSub:"— Stock Management",authTitle:"Login / Create account",email:"Email address",password:"Password",login:"Login",signup:"Create account",authNote:"Database connection is automatic. Email confirmation may be required after sign-up, depending on project settings.",summary:"Stock Summary",logout:"Log out",itemsTotal:"Total products",available:"Available",out:"Checked out",broken:"Damaged",inventoryTab:"Inventory",addTab:"Add product",moveTab:"Record movement",historyTab:"Movement history",goods:"Products",searchLabel:"Search by name or code",searchPlaceholder:"Type to search",refresh:"Refresh",pdfInventory:"Inventory PDF report",product:"Product",code:"Code",category:"Category",total:"Total",addGoodsTitle:"Add product to inventory",productRequired:"Product name *",codeOptional:"Code (optional)",categoryPlaceholder:"e.g. sound, lighting, furniture",initialQty:"Initial quantity *",add:"Add",initialNote:"Initial quantity is recorded as a stock-in movement.",moveTitle:"Record stock movement",moveType:"Movement type *",checkout:"Checkout to event / customer",return:"Return to stock",brokenMove:"Broken / damaged",stockIn:"New stock-in",repaired:"Repaired",quantity:"Quantity *",event:"Event name",customer:"Customer name",expectedReturn:"Expected return date",responsible:"Responsible person",notes:"Notes (e.g. chair leg repaired)",saveMove:"Save movement",repairHint:"“Repaired” decreases damaged quantity and increases available quantity without changing the total.",lastMoves:"Recent movements",pdfFull:"Full PDF report",csv:"Export CSV",date:"Date",movement:"Movement",eventCustomer:"Event / Customer",footer:"2K Events Stock · Keep regular backups.",notFound:"No products yet.",noMoves:"No movements.",needLogin:"Enter an email and a password of at least 6 characters.",confirmEmail:"Account created. Confirm your email if required, then log in.",stockError:"Could not read inventory: ",movesError:"Could not read movements: ",badItem:"Enter a product name and a valid quantity.",added:"Product added.",badMove:"Choose a product and a valid quantity.",moveError:"Movement was not saved: ",saved:"Movement saved.",repair:"Repaired",in:"Stock-in",outMove:"Checkout",back:"Return",brokenType:"Broken / damaged",reportTitle:"Inventory and movement report",stockReport:"Inventory report",movesReport:"Movement history",generated:"Report generated",printHint:"Choose “Save as PDF” in the print options.",empty:"—",authError:"Login error: "}
+};
+const t=k=>(T[currentLang]&&T[currentLang][k])||T.ar[k]||k;
+const types={stock_in:"in",checkout:"outMove",return:"back",broken:"brokenType",repaired:"repair"};
+function applyLanguage(){
+ const rtl=currentLang==="ar";document.documentElement.lang=currentLang;document.documentElement.dir=rtl?"rtl":"ltr";
+ $("language").value=currentLang;$("brandSub").textContent=t("brandSub");
+ document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(t(key))el.textContent=t(key)});
+ document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=t(el.dataset.placeholder));
+}
+function setTab(tab){
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ ["inventory","add","move","history"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));
+}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function movementLabel(type){return t(types[type]||type)}
 async function login(signup=false){
  const email=$("email").value.trim(),password=$("password").value;
- if(!email||password.length<6){alert("أدخل البريد وكلمة سر من 6 أحرف على الأقل.");return}
- let r=signup?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});
- if(r.error){alert(r.error.message);return}
- if(signup&&!r.data.session){msg("authMsg","تم إنشاء الحساب. إذا كان تأكيد البريد مفعّلاً، افتح رسالة التأكيد ثم سجّل الدخول.");return}
- await showSession();
+ if(!email||password.length<6){alert(t("needLogin"));return}
+ const btn=signup?$("signup"):$("login");btn.disabled=true;
+ try{
+  const r=signup?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});
+  if(r.error){alert(r.error.message);return}
+  if(signup&&!r.data.session){$("authMsg").textContent=t("confirmEmail");return}
+  if(r.data.session) await applySession(r.data.session);
+ }catch(e){alert(t("authError")+(e.message||e))}
+ finally{btn.disabled=false}
 }
-async function showSession(){
- const {data}=await client.auth.getSession(), user=data.session?.user;
+async function applySession(session){
+ const user=session?.user||null;
  $("auth").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);
- $("userArea").textContent=user?user.email:"غير مسجّل الدخول";
- if(user){await loadAll();$("responsible").value=user.email||""}
+ $("userArea").textContent=user?user.email:(currentLang==="ar"?"غير مسجّل الدخول":currentLang==="fr"?"Non connecté":"Not logged in");
+ if(user){$("responsible").value=user.email||"";setTimeout(()=>loadAll(),0)}
+}
+async function showInitialSession(){
+ try{const {data,error}=await client.auth.getSession();if(error)throw error;await applySession(data.session)}
+ catch(e){console.error(e);$("authMsg").textContent=t("authError")+e.message}
 }
 async function loadAll(){
- let a=await client.from("items").select("*").order("name");
- if(a.error){alert("تعذّر قراءة المخزون: "+a.error.message);return}
+ const a=await client.from("items").select("*").order("name");
+ if(a.error){alert(t("stockError")+a.error.message);return}
  items=a.data||[];
- let m=await client.from("movements").select("*, items(name)").order("created_at",{ascending:false}).limit(500);
- if(m.error){alert("تعذّر قراءة الحركات: "+m.error.message);return}
+ const m=await client.from("movements").select("*, items(name)").order("created_at",{ascending:false}).limit(1000);
+ if(m.error){alert(t("movesError")+m.error.message);return}
  movements=m.data||[];render();
 }
 function render(){
  const sum=k=>items.reduce((s,x)=>s+(Number(x[k])||0),0);
  $("sItems").textContent=items.length;$("sAvailable").textContent=sum("available_quantity");$("sOut").textContent=sum("out_quantity");$("sBroken").textContent=sum("broken_quantity");
  const q=$("search").value.toLowerCase();
- $("itemsBody").innerHTML=items.filter(x=>(x.name+" "+(x.item_code||"")+" "+(x.category||"")).toLowerCase().includes(q)).map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.item_code||"—")}</td><td>${esc(x.category||"—")}</td><td>${x.available_quantity}</td><td>${x.out_quantity}</td><td>${x.broken_quantity}</td><td>${x.total_quantity}</td></tr>`).join("")||'<tr><td colspan="7">لا توجد سلع بعد.</td></tr>';
- $("moveItem").innerHTML=items.map(x=>`<option value="${x.id}">${esc(x.name)} — متاح: ${x.available_quantity}</option>`).join("");
- $("historyBody").innerHTML=movements.map(m=>`<tr><td>${new Date(m.created_at).toLocaleString("ar-TN")}</td><td>${esc(m.items?.name||"")}</td><td>${types[m.movement_type]||m.movement_type}</td><td>${m.quantity}</td><td>${esc([m.event_name,m.customer_name].filter(Boolean).join(" / ")||"—")}</td><td>${esc(m.responsible||"—")}</td><td>${esc(m.notes||"—")}</td></tr>`).join("")||'<tr><td colspan="7">لا توجد حركات.</td></tr>';
+ $("itemsBody").innerHTML=items.filter(x=>(x.name+" "+(x.item_code||"")+" "+(x.category||"")).toLowerCase().includes(q)).map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.item_code||"—")}</td><td>${safe(x.category||"—")}</td><td>${x.available_quantity}</td><td>${x.out_quantity}</td><td>${x.broken_quantity}</td><td>${x.total_quantity}</td></tr>`).join("")||`<tr><td colspan="7">${t("notFound")}</td></tr>`;
+ $("moveItem").innerHTML=items.map(x=>`<option value="${x.id}">${safe(x.name)} — ${t("available")}: ${x.available_quantity}</option>`).join("");
+ $("historyBody").innerHTML=movements.map(m=>`<tr><td>${new Date(m.created_at).toLocaleString(currentLang==="ar"?"ar-TN":currentLang==="fr"?"fr-FR":"en-GB")}</td><td>${safe(m.items?.name||"")}</td><td>${safe(movementLabel(m.movement_type))}</td><td>${m.quantity}</td><td>${safe([m.event_name,m.customer_name].filter(Boolean).join(" / ")||"—")}</td><td>${safe(m.responsible||"—")}</td><td>${safe(m.notes||"—")}</td></tr>`).join("")||`<tr><td colspan="7">${t("noMoves")}</td></tr>`;
 }
-function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["inventory","add","move","history"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+$("language").addEventListener("change",()=>{currentLang=$("language").value;localStorage.setItem("2k-language",currentLang);applyLanguage();render()});
 $("login").onclick=()=>login(false);$("signup").onclick=()=>login(true);$("refresh").onclick=loadAll;$("search").oninput=render;
-$("logout").onclick=async()=>{await client.auth.signOut();await showSession()};
+$("logout").onclick=async()=>{const r=await client.auth.signOut();if(r.error)alert(r.error.message);else await applySession(null)};
 $("addItem").onclick=async()=>{
  const name=$("itemName").value.trim(),qty=Number($("itemQty").value),code=$("itemCode").value.trim()||null,category=$("itemCategory").value.trim()||null;
- if(!name||!Number.isInteger(qty)||qty<0){alert("أدخل اسم السلعة وكمية صحيحة.");return}
- let r=await client.from("items").insert({name,item_code:code,category,total_quantity:0,available_quantity:0,out_quantity:0,broken_quantity:0}).select().single();
+ if(!name||!Number.isInteger(qty)||qty<0){alert(t("badItem"));return}
+ const r=await client.from("items").insert({name,item_code:code,category,total_quantity:0,available_quantity:0,out_quantity:0,broken_quantity:0}).select().single();
  if(r.error){alert(r.error.message);return}
- if(qty>0){let m=await client.from("movements").insert({item_id:r.data.id,movement_type:"stock_in",quantity:qty,responsible:$("responsible").value||null,notes:"الكمية الأولية"});if(m.error){alert("تمت إضافة السلعة لكن تعذّر تسجيل الكمية: "+m.error.message);return}}
- $("itemName").value=$("itemCode").value=$("itemCategory").value="";$("itemQty").value="0";await loadAll();alert("تمت إضافة السلعة.");
+ if(qty>0){const m=await client.from("movements").insert({item_id:r.data.id,movement_type:"stock_in",quantity:qty,responsible:$("responsible").value||null,notes:"Initial stock / الكمية الأولية"});if(m.error){alert(t("moveError")+m.error.message);return}}
+ $("itemName").value=$("itemCode").value=$("itemCategory").value="";$("itemQty").value="0";await loadAll();alert(t("added"));
 };
 $("saveMove").onclick=async()=>{
  const item_id=$("moveItem").value,movement_type=$("moveType").value,quantity=Number($("moveQty").value);
- if(!item_id||!Number.isInteger(quantity)||quantity<1){alert("اختار سلعة وكمية صحيحة.");return}
+ if(!item_id||!Number.isInteger(quantity)||quantity<1){alert(t("badMove"));return}
  const payload={item_id,movement_type,quantity,event_name:$("eventName").value.trim()||null,customer_name:$("customerName").value.trim()||null,expected_return:$("returnDate").value||null,responsible:$("responsible").value.trim()||null,notes:$("notes").value.trim()||null};
- const r=await client.from("movements").insert(payload);
- if(r.error){alert("لم تُسجّل الحركة: "+r.error.message);return}
- $("moveQty").value="1";$("eventName").value=$("customerName").value=$("returnDate").value=$("notes").value="";await loadAll();alert("تم تسجيل الحركة.");
+ const btn=$("saveMove");btn.disabled=true;
+ try{
+  const r=await client.from("movements").insert(payload);
+  if(r.error){alert(t("moveError")+r.error.message);return}
+  $("moveQty").value="1";$("eventName").value=$("customerName").value=$("returnDate").value=$("notes").value="";await loadAll();alert(t("saved"));
+ }finally{btn.disabled=false}
 };
-$("export").onclick=()=>{const rows=[["created_at","item","type","quantity","event","customer","responsible","notes"],...movements.map(m=>[m.created_at,m.items?.name,types[m.movement_type],m.quantity,m.event_name,m.customer_name,m.responsible,m.notes])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="2k-events-stock.csv";a.click();URL.revokeObjectURL(a.href)};
-showSession();
-client.auth.onAuthStateChange((event, session)=>{
-  // تأخير تحديث الواجهة إلى ما بعد انتهاء callback لتفادي تعليق Auth على بعض الهواتف.
-  setTimeout(()=>showSession(),0);
-});
+function reportHtml(stockOnly){
+ const date=new Date().toLocaleString(currentLang==="ar"?"ar-TN":currentLang==="fr"?"fr-FR":"en-GB");
+ const stockRows=items.map(x=>`<tr><td>${safe(x.name)}</td><td>${safe(x.item_code||"—")}</td><td>${safe(x.category||"—")}</td><td>${x.available_quantity}</td><td>${x.out_quantity}</td><td>${x.broken_quantity}</td><td>${x.total_quantity}</td></tr>`).join("");
+ const moveRows=movements.map(m=>`<tr><td>${new Date(m.created_at).toLocaleString(currentLang==="ar"?"ar-TN":currentLang==="fr"?"fr-FR":"en-GB")}</td><td>${safe(m.items?.name||"")}</td><td>${safe(movementLabel(m.movement_type))}</td><td>${m.quantity}</td><td>${safe([m.event_name,m.customer_name].filter(Boolean).join(" / ")||"—")}</td><td>${safe(m.responsible||"—")}</td><td>${safe(m.notes||"—")}</td></tr>`).join("");
+ const labels=currentLang==="ar"?{title:"تقرير المخزون والحركات",stock:"تقرير المخزون",moves:"سجل الحركات",date:"تاريخ استخراج التقرير",prod:"السلعة",code:"الكود",cat:"الفئة",avail:"المتاح",out:"خارج",broken:"مكسور",total:"الإجمالي",movement:"الحركة",qty:"الكمية",event:"Event / الحريف",resp:"المسؤول",notes:"ملاحظات"}:currentLang==="fr"?{title:"Rapport du stock et des mouvements",stock:"Rapport du stock",moves:"Historique des mouvements",date:"Date du rapport",prod:"Article",code:"Code",cat:"Catégorie",avail:"Disponible",out:"Sorti",broken:"Endommagé",total:"Total",movement:"Mouvement",qty:"Quantité",event:"Événement / Client",resp:"Responsable",notes:"Notes"}:{title:"Inventory and movement report",stock:"Inventory report",moves:"Movement history",date:"Report date",prod:"Product",code:"Code",cat:"Category",avail:"Available",out:"Checked out",broken:"Damaged",total:"Total",movement:"Movement",qty:"Quantity",event:"Event / Customer",resp:"Responsible",notes:"Notes"};
+ const stockTable=`<h2>${labels.stock}</h2><table><thead><tr><th>${labels.prod}</th><th>${labels.code}</th><th>${labels.cat}</th><th>${labels.avail}</th><th>${labels.out}</th><th>${labels.broken}</th><th>${labels.total}</th></tr></thead><tbody>${stockRows}</tbody></table>`;
+ const moveTable=stockOnly?"":`<h2>${labels.moves}</h2><table><thead><tr><th>${t("date")}</th><th>${labels.prod}</th><th>${labels.movement}</th><th>${labels.qty}</th><th>${labels.event}</th><th>${labels.resp}</th><th>${labels.notes}</th></tr></thead><tbody>${moveRows}</tbody></table>`;
+ return `<!doctype html><html lang="${currentLang}" dir="${currentLang==="ar"?"rtl":"ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2K EVENTS</title><style>body{font-family:Arial,Tahoma,sans-serif;padding:24px;color:#18263a}header{text-align:center;border-bottom:3px solid #f47b20;padding-bottom:12px;margin-bottom:20px}h1{margin:0;color:#14243b}h2{margin-top:28px;color:#14243b;font-size:18px}p{color:#64748b}table{border-collapse:collapse;width:100%;font-size:11px;margin-top:10px}th,td{border:1px solid #d8dee8;padding:7px;text-align:start}th{background:#eef2f7}@media print{body{padding:0}button{display:none}tr{break-inside:avoid}h2{break-after:avoid}}button{padding:10px 18px;background:#14243b;color:white;border:0;border-radius:6px;margin:10px 0}</style></head><body><header><h1>2K EVENTS</h1><div>${labels.title}</div></header><p>${labels.date}: ${date}</p><button onclick="window.print()">${t("printHint")}</button>${stockTable}${moveTable}<script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body></html>`;
+}
+function openReport(stockOnly){
+ const w=window.open("","_blank");
+ if(!w){alert(currentLang==="ar"?"اسمح بفتح النوافذ المنبثقة لهذا الموقع لإصدار التقرير.":currentLang==="fr"?"Autorisez les fenêtres pop-up pour générer le rapport.":"Allow pop-ups for this site to generate the report.");return}
+ w.document.open();w.document.write(reportHtml(stockOnly));w.document.close();
+}
+$("pdfInventory").onclick=()=>openReport(true);$("pdfFull").onclick=()=>openReport(false);
+$("export").onclick=()=>{
+ const rows=[["created_at","item","type","quantity","event","customer","responsible","notes"],...movements.map(m=>[m.created_at,m.items?.name,movementLabel(m.movement_type),m.quantity,m.event_name,m.customer_name,m.responsible,m.notes])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="2k-events-stock.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+applyLanguage();
+showInitialSession();
+// Do not call getSession() from inside this auth callback; use the supplied session.
+client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>applySession(session),0)});
 })();
 </script>
 </body>

@@ -31,24 +31,13 @@ footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 <body>
 <header><div class="brand">2K <span>EVENTS</span> — إدارة المخزون</div><div id="userArea" class="note" style="color:#e5edf7">غير مسجّل الدخول</div></header>
 <main>
-<section class="panel" id="setup">
-<h2>إعداد الاتصال بقاعدة البيانات</h2>
-<div class="status">أدخل Project URL و Publishable key (أو anon key) من Supabase. المفتاح العام مخصص للواجهة؛ لا تدخل service_role أو secret key.</div>
-<div class="row">
-<div class="field"><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co" dir="ltr"></div>
-<div class="field"><label>Publishable / anon key</label><input id="sbKey" placeholder="sb_publishable_... أو anon key" dir="ltr"></div>
-<button id="saveConfig">حفظ الاتصال</button>
-</div>
-<p class="note">الإعداد يُحفظ في هذا المتصفح فقط. على أي جهاز آخر، أدخل نفس معلومات الاتصال. معلومات الاتصال العامة لا تمنح صلاحيات وحدها؛ تعتمد الصلاحيات على سياسات قاعدة البيانات وتسجيل الدخول.</p>
-</section>
-
 <section class="panel" id="auth">
 <h2>تسجيل الدخول / إنشاء حساب</h2>
 <div class="row">
 <div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" dir="ltr"></div>
 <div class="field"><label>كلمة السر</label><input id="password" type="password" autocomplete="current-password" dir="ltr"></div>
 <button id="login">دخول</button><button id="signup" class="secondary">إنشاء حساب</button>
-</div><p class="note" id="authMsg">بعد إنشاء الحساب، قد يطلب Supabase تأكيد البريد الإلكتروني حسب إعدادات المشروع.</p>
+</div><p class="note" id="authMsg">اتصال قاعدة البيانات يتم تلقائياً. بعد إنشاء الحساب، قد يطلب Supabase تأكيد البريد الإلكتروني حسب إعدادات المشروع.</p>
 </section>
 
 <section id="app" class="hidden">
@@ -95,18 +84,14 @@ footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 <script>
 (() => {
 const $=id=>document.getElementById(id);
-let client=null, items=[], movements=[];
+// إعداد الاتصال تلقائياً بالمشروع. استعمل المفتاح العام Publishable فقط.
+const SUPABASE_URL="https://hbtdjtmbrlhcfhqkxdfs.supabase.co";
+const SUPABASE_KEY="sb_publishable_cgSUnI0EPTdU0inUYu6e1Q_KPWUXSY3";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let items=[], movements=[];
 const types={stock_in:"دخول",checkout:"خروج",return:"رجوع",broken:"كسر / تلف"};
 function msg(el,text){$(el).textContent=text}
-function config(){
- const url=$("sbUrl").value.trim().replace(/\/$/,""), key=$("sbKey").value.trim();
- if(!url.startsWith("https://")||!key){alert("تأكد من Project URL والمفتاح العام.");return}
- localStorage.setItem("2k_sb_url",url);localStorage.setItem("2k_sb_key",key);
- client=window.supabase.createClient(url,key);msg("authMsg","تم حفظ الاتصال. سجّل الدخول أو أنشئ حساباً.");
-}
-function initConfig(){ $("sbUrl").value=localStorage.getItem("2k_sb_url")||"";$("sbKey").value=localStorage.getItem("2k_sb_key")||"";if($("sbUrl").value&&$("sbKey").value)config();}
 async function login(signup=false){
- if(!client){alert("احفظ إعدادات Supabase أولاً.");return}
  const email=$("email").value.trim(),password=$("password").value;
  if(!email||password.length<6){alert("أدخل البريد وكلمة سر من 6 أحرف على الأقل.");return}
  let r=signup?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});
@@ -115,7 +100,6 @@ async function login(signup=false){
  await showSession();
 }
 async function showSession(){
- if(!client)return;
  const {data}=await client.auth.getSession(), user=data.session?.user;
  $("auth").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);
  $("userArea").textContent=user?user.email:"غير مسجّل الدخول";
@@ -139,7 +123,7 @@ function render(){
 }
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["inventory","add","move","history"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));}));
-$("saveConfig").onclick=config;$("login").onclick=()=>login(false);$("signup").onclick=()=>login(true);$("refresh").onclick=loadAll;$("search").oninput=render;
+$("login").onclick=()=>login(false);$("signup").onclick=()=>login(true);$("refresh").onclick=loadAll;$("search").oninput=render;
 $("logout").onclick=async()=>{await client.auth.signOut();await showSession()};
 $("addItem").onclick=async()=>{
  const name=$("itemName").value.trim(),qty=Number($("itemQty").value),code=$("itemCode").value.trim()||null,category=$("itemCategory").value.trim()||null;
@@ -158,8 +142,11 @@ $("saveMove").onclick=async()=>{
  $("moveQty").value="1";$("eventName").value=$("customerName").value=$("returnDate").value=$("notes").value="";await loadAll();alert("تم تسجيل الحركة.");
 };
 $("export").onclick=()=>{const rows=[["created_at","item","type","quantity","event","customer","responsible","notes"],...movements.map(m=>[m.created_at,m.items?.name,types[m.movement_type],m.quantity,m.event_name,m.customer_name,m.responsible,m.notes])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="2k-events-stock.csv";a.click();URL.revokeObjectURL(a.href)};
-initConfig();
-if(client)client.auth.onAuthStateChange(()=>showSession());
+showSession();
+client.auth.onAuthStateChange((event, session)=>{
+  // تأخير تحديث الواجهة إلى ما بعد انتهاء callback لتفادي تعليق Auth على بعض الهواتف.
+  setTimeout(()=>showSession(),0);
+});
 })();
 </script>
 </body>

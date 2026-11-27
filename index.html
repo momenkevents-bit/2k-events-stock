@@ -211,11 +211,71 @@ function reportHtml(stockOnly){
  const stockTable=`<h2>${labels.stock}</h2><table><thead><tr><th>${labels.prod}</th><th>${labels.code}</th><th>${labels.cat}</th><th>${labels.avail}</th><th>${labels.out}</th><th>${labels.broken}</th><th>${labels.total}</th></tr></thead><tbody>${stockRows}</tbody></table>`;
  const moveTable=stockOnly?"":`<h2>${labels.moves}</h2><table><thead><tr><th>${t("date")}</th><th>${labels.prod}</th><th>${labels.movement}</th><th>${labels.qty}</th><th>${labels.event}</th><th>${labels.resp}</th><th>${labels.notes}</th></tr></thead><tbody>${moveRows}</tbody></table>`;
  return `<!doctype html><html lang="${currentLang}" dir="${currentLang==="ar"?"rtl":"ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2K EVENTS</title><style>body{font-family:Arial,Tahoma,sans-serif;padding:24px;color:#18263a}header{text-align:center;border-bottom:3px solid #f47b20;padding-bottom:12px;margin-bottom:20px}h1{margin:0;color:#14243b}h2{margin-top:28px;color:#14243b;font-size:18px}p{color:#64748b}table{border-collapse:collapse;width:100%;font-size:11px;margin-top:10px}th,td{border:1px solid #d8dee8;padding:7px;text-align:start}th{background:#eef2f7}@media print{body{padding:0}button{display:none}tr{break-inside:avoid}h2{break-after:avoid}}button{padding:10px 18px;background:#14243b;color:white;border:0;border-radius:6px;margin:10px 0}</style></head><body><header><h1>2K EVENTS</h1><div>${labels.title}</div></header><p>${labels.date}: ${date}</p><button onclick="window.print()">${t("printHint")}</button>${stockTable}${moveTable}<script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body></html>`;
-}
 function openReport(stockOnly){
- const w=window.open("","_blank");
- if(!w){alert(currentLang==="ar"?"اسمح بفتح النوافذ المنبثقة لهذا الموقع لإصدار التقرير.":currentLang==="fr"?"Autorisez les fenêtres pop-up pour générer le rapport.":"Allow pop-ups for this site to generate the report.");return}
- w.document.open();w.document.write(reportHtml(stockOnly));w.document.close();
+ const old=document.getElementById("reportOverlay");
+ if(old) old.remove();
+
+ const parsed=new DOMParser().parseFromString(reportHtml(stockOnly),"text/html");
+ const content=parsed.body;
+ const oldButton=content.querySelector("button");
+ if(oldButton) oldButton.remove();
+ const oldScript=content.querySelector("script");
+ if(oldScript) oldScript.remove();
+
+ const overlay=document.createElement("div");
+ overlay.id="reportOverlay";
+ overlay.innerHTML=`
+  <div class="reportActions">
+   <button id="reportPrint">طباعة / حفظ PDF</button>
+   <button id="reportClose" class="secondary">إغلاق والعودة للموقع</button>
+  </div>
+  <div id="reportContent">${content.innerHTML}</div>
+ `;
+
+ const style=document.createElement("style");
+ style.id="reportStyle";
+ style.textContent=`
+  #reportOverlay{
+   position:fixed;inset:0;z-index:99999;
+   background:white;color:#18263a;
+   overflow:auto;padding:16px;
+   font-family:Arial,Tahoma,sans-serif;
+  }
+  #reportOverlay .reportActions{
+   display:flex;gap:10px;flex-wrap:wrap;
+   margin-bottom:18px;
+  }
+  #reportOverlay #reportContent{padding:12px}
+  #reportOverlay h1,#reportOverlay h2{color:#14243b}
+  #reportOverlay table{
+   border-collapse:collapse;width:100%;
+   font-size:12px;margin-top:10px;
+  }
+  #reportOverlay th,#reportOverlay td{
+   border:1px solid #d8dee8;padding:7px;
+   text-align:start;
+  }
+  #reportOverlay th{background:#eef2f7}
+  @media print{
+   body>*:not(#reportOverlay){display:none!important}
+   #reportOverlay{
+    display:block!important;position:static!important;
+    overflow:visible!important;padding:0!important;
+   }
+   #reportOverlay .reportActions{display:none!important}
+   #reportOverlay #reportContent{padding:0!important}
+   #reportOverlay tr{break-inside:avoid}
+  }
+ `;
+
+ document.head.appendChild(style);
+ document.body.appendChild(overlay);
+
+ document.getElementById("reportPrint").onclick=()=>window.print();
+ document.getElementById("reportClose").onclick=()=>{
+  overlay.remove();
+  style.remove();
+ };
 }
 $("pdfInventory").onclick=()=>openReport(true);$("pdfFull").onclick=()=>openReport(false);
 $("export").onclick=()=>{

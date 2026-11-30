@@ -305,10 +305,10 @@ $("scanQr").onclick = async () => {
       { facingMode: "environment" },
       { fps: 10, qrbox: 250 },
       async (decodedText) => {
-        const item = items.find(
-          x => String(x.id) === decodedText.trim()
-        );
-
+const scannedId = decodedText.trim();
+const item = items.find(
+  x => String(x.id).toLowerCase() === scannedId.toLowerCase()
+);
         if (!item) {
           alert("الـ QR Code غير مرتبط بسلعة في المخزون");
           return;

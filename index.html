@@ -305,6 +305,7 @@ $("scanQr").onclick = async () => {
       { facingMode: "environment" },
       { fps: 10, qrbox: 250 },
       async (decodedText) => {
+	  alert("تمت قراءة QR: " + decodedText);
 const scannedId = decodedText.trim();
 const item = items.find(
   x => String(x.id).toLowerCase() === scannedId.toLowerCase()

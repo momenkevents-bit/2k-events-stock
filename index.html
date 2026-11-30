@@ -293,7 +293,6 @@ applyLanguage();
 let qrScanner = null;
 
 $("scanQr").onclick = async () => {
-alert("زر المسح يخدم");
   const reader = $("qr-reader");
   reader.style.display = "block";
 
@@ -306,12 +305,10 @@ alert("زر المسح يخدم");
       { facingMode: "environment" },
       { fps: 10, qrbox: 250 },
       async (decodedText) => {
-	  alert("تمت قراءة QR: " + decodedText);
 const scannedId = decodedText.trim();
 const item = items.find(
   x => String(x.id).toLowerCase() === scannedId.toLowerCase()
 );
-alert("عدد السلع المحمّلة: " + items.length);
         if (!item) {
           alert("الـ QR Code غير مرتبط بسلعة في المخزون");
           return;
